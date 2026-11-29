@@ -63,7 +63,7 @@ The **Teams** page lists every team with captain, member count and score, and al
 
 ## Monitoring and exports
 
-Submissions, Users, Hint Logs and Dynamic Flags have filters and **CSV export**. The Users page marks Admin and Player roles and can filter to players only. Flag Sharing (abuse detection) and Branching pages are unchanged.
+Submissions, Users, Hint Logs and Dynamic Flags have filters and **CSV export**. The Users page marks Admin and Player roles and can filter to players only. The Branching page is unchanged.
 
 ## Backups and versions
 

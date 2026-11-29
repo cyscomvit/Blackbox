@@ -49,4 +49,4 @@ One rule (`services/challenge_catalog.py`) decides whether a participant can see
 
 ## Abuse monitoring
 
-Flag-sharing detection and its admin page are retained unchanged from the previous release.
+Flag-sharing detection and its admin page have been removed. A dynamic flag belonging to another team or player is rejected as an ordinary incorrect flag; nothing extra is recorded. The `flag_abuse_attempts` table, if present from an older install, is no longer read or written and can be dropped manually.

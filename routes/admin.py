@@ -168,8 +168,7 @@ def create_challenge():
                 else data.get('docker_image')
             ) if data.get('docker_enabled') == 'true' else None,
             docker_connection_info=data.get('docker_connection_info') if data.get('docker_enabled') == 'true' else None,
-            docker_flag_path=data.get('docker_flag_path') if data.get('docker_enabled') == 'true' else None,
-            detect_regex_sharing=data.get('detect_regex_sharing') == 'true'
+            docker_flag_path=data.get('docker_flag_path') if data.get('docker_enabled') == 'true' else None
         )
         
         db.session.add(challenge)
@@ -368,7 +367,6 @@ def edit_challenge(challenge_id):
             challenge.docker_connection_info = None
 
         # Regex sharing detection toggle
-        challenge.detect_regex_sharing = data.get('detect_regex_sharing') == 'true'
         
         # Update primary flag in challenge_flags table
         primary_flag = ChallengeFlag.query.filter_by(
@@ -672,13 +670,6 @@ def delete_challenge(challenge_id):
     except Exception as e:
         current_app.logger.warning(f"Error cleaning up container records for challenge {challenge_id}: {e}")
 
-    # Step 7b: Remove any flag abuse records referencing this challenge
-    try:
-        from models.flag_abuse import FlagAbuseAttempt
-        FlagAbuseAttempt.query.filter_by(challenge_id=challenge_id).delete()
-    except Exception:
-        pass
-    
     # Step 8: Delete associated files from filesystem
     file_storage.delete_challenge_files(challenge_id)
     
@@ -1824,119 +1815,6 @@ def hint_logs_api():
     })
 
 
-# ==================== Flag Abuse Monitoring ====================
-
-@admin_bp.route('/flag-abuse')
-@login_required
-@admin_required
-def flag_abuse():
-    """Flag abuse attempts monitoring page"""
-    from models.flag_abuse import FlagAbuseAttempt
-    from models.challenge import Challenge
-    from models.user import User
-    from models.team import Team
-    
-    # Pagination
-    page = request.args.get('page', 1, type=int)
-    per_page = 50
-    
-    # Filters
-    challenge_id = request.args.get('challenge_id', type=int)
-    team_id = request.args.get('team_id', type=int)
-    user_id = request.args.get('user_id', type=int)
-    severity = request.args.get('severity', type=str)
-    
-    # Build query
-    query = FlagAbuseAttempt.query
-    
-    if challenge_id:
-        query = query.filter_by(challenge_id=challenge_id)
-    if team_id:
-        query = query.filter_by(team_id=team_id)
-    if user_id:
-        query = query.filter_by(user_id=user_id)
-    if severity:
-        query = query.filter_by(severity=severity)
-    
-    # Order by most recent first
-    query = query.order_by(FlagAbuseAttempt.timestamp.desc())
-    
-    # Paginate
-    attempts = query.paginate(page=page, per_page=per_page, error_out=False)
-    
-    # Get filter options
-    challenges = Challenge.query.order_by(Challenge.name).all()
-    teams = Team.query.order_by(Team.name).all()
-    
-    # Get statistics
-    total_attempts = FlagAbuseAttempt.query.count()
-    attempts_today = FlagAbuseAttempt.query.filter(
-        FlagAbuseAttempt.timestamp >= datetime.utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
-    ).count()
-    unique_users = db.session.query(FlagAbuseAttempt.user_id).distinct().count()
-    unique_teams = db.session.query(FlagAbuseAttempt.team_id).filter(
-        FlagAbuseAttempt.team_id.isnot(None)
-    ).distinct().count()
-    
-    # Get repeat offenders (teams with multiple attempts)
-    repeat_offenders = FlagAbuseAttempt.get_repeat_offenders(limit=10, min_attempts=3)
-    
-    # Count by severity
-    severity_counts = {
-        'warning': FlagAbuseAttempt.query.filter_by(severity='warning').count(),
-        'suspicious': FlagAbuseAttempt.query.filter_by(severity='suspicious').count(),
-        'critical': FlagAbuseAttempt.query.filter_by(severity='critical').count()
-    }
-    
-    return render_template('admin/flag_abuse.html',
-        attempts=attempts.items,
-        pagination=attempts,
-        challenges=challenges,
-        teams=teams,
-        total_attempts=total_attempts,
-        attempts_today=attempts_today,
-        unique_users=unique_users,
-        unique_teams=unique_teams,
-        repeat_offenders=repeat_offenders,
-        severity_counts=severity_counts,
-        filters={
-            'challenge_id': challenge_id,
-            'team_id': team_id,
-            'user_id': user_id,
-            'severity': severity
-        }
-    )
-
-
-@admin_bp.route('/flag-abuse/<int:attempt_id>/delete', methods=['POST'])
-@login_required
-@admin_required
-def delete_flag_abuse_attempt(attempt_id):
-    """Delete a flag abuse attempt record"""
-    from models.flag_abuse import FlagAbuseAttempt
-    
-    attempt = FlagAbuseAttempt.query.get_or_404(attempt_id)
-    db.session.delete(attempt)
-    db.session.commit()
-    
-    flash('Flag abuse record deleted successfully', 'success')
-    return redirect(url_for('admin.flag_abuse'))
-
-
-@admin_bp.route('/flag-abuse/clear-all', methods=['POST'])
-@login_required
-@admin_required
-def clear_all_flag_abuse():
-    """Clear all flag abuse attempt records"""
-    from models.flag_abuse import FlagAbuseAttempt
-    
-    count = FlagAbuseAttempt.query.delete()
-    db.session.commit()
-    
-    flash(f'Cleared {count} flag abuse records', 'success')
-    return redirect(url_for('admin.flag_abuse'))
-
-
 # ==================== Backup Management ====================
 
 @admin_bp.route('/backups')
@@ -2748,24 +2626,6 @@ def analyze_cheating():
             return q.filter(AuditLog.timestamp >= cutoff)
         return q
 
-    # Flag sharing: Same IP used by more than 2 distinct teams submitting flags.
-    # Threshold >2 reduces false positives on shared NAT networks.
-    flag_sharing_base = db.session.query(
-        AuditLog.ip_address,
-        func.count(func.distinct(AuditLog.team_id)).label('team_count')
-    ).filter(
-        AuditLog.action == 'SUBMIT_FLAG',
-        AuditLog.team_id.isnot(None)
-    )
-    flag_sharing_base = apply_window(flag_sharing_base)
-    flag_sharing_ips = flag_sharing_base.group_by(
-        AuditLog.ip_address
-    ).having(
-        func.count(func.distinct(AuditLog.team_id)) > 2
-    ).all()
-
-    flag_sharing_results = [{'ip': ip, 'team_count': count} for ip, count in flag_sharing_ips]
-
     # Account sharing: Same user logging in or submitting from more than 3 distinct IPs.
     # Explicit join condition and null guard prevent surprises if AuditLog later
     # gains a second FK to User, and make the intent clear to future readers.
@@ -2793,7 +2653,6 @@ def analyze_cheating():
     return jsonify({
         'success': True,
         'window_hours': hours,
-        'flag_sharing_suspects': flag_sharing_results,
         'account_sharing_suspects': account_sharing_results
     })
 

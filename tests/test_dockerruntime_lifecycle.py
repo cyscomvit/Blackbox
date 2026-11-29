@@ -16,7 +16,6 @@ from models import db
 from models.branching import ChallengeFlag, ChallengeUnlock
 from models.challenge import Challenge
 from models.container import ContainerInstance
-from models.flag_abuse import FlagAbuseAttempt
 from models.settings import DockerSettings
 from models.submission import Solve
 from models.team import Team
@@ -175,7 +174,6 @@ class DockerRuntimeTests(unittest.TestCase):
             solve = Solve.query.one()
             self.assertEqual((solve.user_id, solve.team_id), (2, self.team_id))
             self.assertEqual(ContainerInstance.query.one().status, 'stopped')
-            self.assertEqual(FlagAbuseAttempt.query.filter_by(actual_user_id=2).count(), 2)
         self.assertFalse(self.containers)
 
     def test_dynamic_only_for_solve_with_explicit_branch_flags_preserved(self):

@@ -33,32 +33,8 @@ def ensure_docker_schema():
         "ALTER TABLE users ADD COLUMN IF NOT EXISTS last_ip_address VARCHAR(45) DEFAULT NULL;",
     ]
     
-    # Create flag_abuse_attempts table if not exists
+    # Create tables if not exists
     create_tables = [
-        """
-        CREATE TABLE IF NOT EXISTS flag_abuse_attempts (
-            id INT AUTO_INCREMENT PRIMARY KEY,
-            user_id INT NOT NULL,
-            team_id INT NULL,
-            challenge_id INT NOT NULL,
-            submitted_flag VARCHAR(512) NOT NULL,
-            actual_team_id INT NULL,
-            actual_user_id INT NULL,
-            ip_address VARCHAR(45) NULL,
-            timestamp DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-            severity VARCHAR(20) DEFAULT 'warning',
-            notes TEXT NULL,
-            FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-            FOREIGN KEY (team_id) REFERENCES teams(id) ON DELETE CASCADE,
-            FOREIGN KEY (challenge_id) REFERENCES challenges(id) ON DELETE CASCADE,
-            FOREIGN KEY (actual_team_id) REFERENCES teams(id) ON DELETE SET NULL,
-            FOREIGN KEY (actual_user_id) REFERENCES users(id) ON DELETE SET NULL,
-            INDEX idx_user_id (user_id),
-            INDEX idx_team_id (team_id),
-            INDEX idx_challenge_id (challenge_id),
-            INDEX idx_timestamp (timestamp)
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-        """,
         """
         CREATE TABLE IF NOT EXISTS audit_logs (
             id INT AUTO_INCREMENT PRIMARY KEY,

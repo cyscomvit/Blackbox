@@ -53,7 +53,7 @@ class AdminConsoleTests(unittest.TestCase):
         with app.test_request_context():
             paths = [url_for(endpoint) for endpoint in (
                 'admin.dashboard', 'admin.manage_challenges', 'admin.create_challenge', 'admin.manage_branching',
-                'admin.manage_users', 'admin.manage_teams', 'admin.manage_notifications', 'admin.flag_abuse',
+                'admin.manage_users', 'admin.manage_teams', 'admin.manage_notifications',
                 'admin.hint_logs', 'admin.backups', 'admin.settings', 'admin.submissions',
                 'admin.ctf_control', 'admin.docker_settings', 'admin.docker_status', 'admin.dynamic_flags_monitor',
             )]

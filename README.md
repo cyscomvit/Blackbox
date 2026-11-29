@@ -159,7 +159,7 @@ A modern, feature-rich Capture The Flag (CTF) platform built with Flask, designe
 - **Settings**: Configure platform, event details, branding
 - **CTF Control**: Manage competition timing and status
 - **Backup System**: Automated and manual backups
-- **Anti-Cheat System**: Use dynamic flags (unique flags for each team/player) or regex based matching to detect flag sharing between players
+- **Anti-Cheat System**: Dynamic flags (unique flags for each team/player); another team's flag is simply rejected as incorrect
 
 ![Teams](images/image6.png)
 
@@ -196,16 +196,13 @@ A modern, feature-rich Capture The Flag (CTF) platform built with Flask, designe
 - **Query Optimization**: Indexed columns for fast lookups
 
 
-### Flag Sharing & Abuse Detection
+### Dynamic Flags
 
 - **HMAC-Based Dynamic Flags**:
    - Dockerized challenges can use per-team dynamic flags generated using cryptographically secure HMAC-SHA256 signatures. When a container is started for a team (or individual in solo mode), the platform generates a unique, deterministic flag using a derived challenge key and the team/user identifier. The flag is injected into the running container at the path configured by the challenge admin (`docker_flag_path`). This prevents flag sharing between teams while allowing team members to share, without storing the flags in the cache or database.
    - The flags are verified deterministically via HMAC validation, ensuring they stay constant for a team/user throughout the entire competition.
-- **Flag-sharing Detection and Admin Visibility**:
-   - If a user submits a dynamic flag that belongs to a different team or user, the submission handler automatically detects it and records a `FlagAbuseAttempt` in the database.
-   - Administrators can review these attempts in the **Admin → Flag Sharing** page, including submitter details, claimed owner, challenge, IP address, and human-readable owner names to detect intentional sharing.
 - **Database Schema Helper (Self-healing Migrations)**:
-   - Startup logic executes an idempotent schema helper (`scripts/db_schema.py` / `ensure_docker_schema` at startup) that automatically creates missing columns/tables for Docker and flag-abuse features, ensuring seamless database upgrades.
+   - Startup logic executes an idempotent schema helper (`scripts/db_schema.py` / `ensure_docker_schema` at startup) that automatically creates missing columns/tables for Docker features, ensuring seamless database upgrades.
 - **Container Lifecycle & Permission Hardening**:
    - The container injection logic ensures target paths exist, writes flag files with appropriate permissions, and runs a best-effort `chmod` inside containers to avoid permissions issues.
    - Background container reconciliation runs every 60 seconds to automatically prune stuck containers or expired sessions. Admins can also force-clean containers from the admin UI.
