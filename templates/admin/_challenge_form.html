@@ -638,16 +638,16 @@ function loadDockerImages() {
                 // Add available images
                 data.images.forEach(image => {
                     const option = document.createElement('option');
-                    option.value = image;
-                    option.textContent = image;
-                    if (image === currentValue) {
+                    option.value = image.tag;
+                    option.textContent = image.tag;
+                    if (image.tag === currentValue) {
                         option.selected = true;
                     }
                     select.appendChild(option);
                 });
                 
                 // If current value matches an image, select it
-                if (currentValue && data.images.includes(currentValue)) {
+                if (currentValue && data.images.some(image => image.tag === currentValue)) {
                     select.value = currentValue;
                     manualInput.style.display = 'none';
                 } else if (currentValue) {
