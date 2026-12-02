@@ -97,7 +97,8 @@ echo -e "${GREEN}  Docker schema check complete${NC}"
 
 exec gunicorn \
     --config gunicorn.conf.py \
-    --bind 0.0.0.0:8000 \
+    --bind "${GUNICORN_BIND:-0.0.0.0:8000}" \
+    --umask "${GUNICORN_UMASK:-007}" \
     --timeout 120 \
     --access-logfile "${ACCESS_LOG:--}" \
     --error-logfile "${ERROR_LOG:--}" \

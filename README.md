@@ -282,12 +282,12 @@ docker compose logs -f blackbox
 docker compose down
 
 # Access the platform
-# Web: http://localhost:8000
-# Admin setup: http://localhost:8000/setup
+# Web: http://localhost:8080
+# Admin setup: http://localhost:8080/setup
 ```
 
 That's it! The platform will be running with:
-- Flask application on port 8000
+- Nginx on port 8080, forwarding to the app through a private Unix socket
 - MariaDB database
 - Redis cache
 

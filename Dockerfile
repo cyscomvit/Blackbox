@@ -62,7 +62,8 @@ RUN mkdir -p /var/uploads/logos /var/uploads/challenges /var/uploads/temp /var/l
 
 RUN chmod +x /opt/blackbox/docker-entrypoint.sh
 
-RUN chown -R blackbox:blackbox /opt/blackbox /var/uploads /var/log/blackbox
+RUN mkdir -p /run/cyscom && chown blackbox:blackbox /run/cyscom && \
+    chown -R blackbox:blackbox /opt/blackbox /var/uploads /var/log/blackbox
 
 USER blackbox
 

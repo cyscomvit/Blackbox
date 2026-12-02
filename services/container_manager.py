@@ -295,7 +295,9 @@ class ContainerOrchestrator:
         target_port = next(iter(config.get('ExposedPorts') or {}), '80/tcp')
         return target_port if '/' in target_port else f'{target_port}/tcp'
 
-    CHALLENGE_NETWORK = 'ctf_challenges'
+    @property
+    def CHALLENGE_NETWORK(self):
+        return current_app.config.get('CHALLENGE_NETWORK', 'ctf_challenges')
 
     def _ensure_challenge_network(self):
         """Give challenge instances a bridge network with inter-container traffic off.
