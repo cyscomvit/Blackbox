@@ -1,58 +1,23 @@
-{% extends "base.html" %}
+{% extends "admin/_layout.html" %}
+{% from "admin/_macros.html" import page_heading %}
 
 {% block title %}Admin Dashboard - {{ ctf_name }}{% endblock %}
 
-{% block content %}
-<div class="row">
-    <div class="col-md-3">
-        {% include 'admin/_sidebar.html' %}
-    </div>
-    
-    <div class="col-md-9">
-        <h2 class="mb-4">
-            <i class="bi bi-speedometer2"></i> Dashboard
-        </h2>
+{% block admin_content %}
+        {% call page_heading('Dashboard', 'speedometer2') %}
+        <a href="{{ url_for('admin.create_challenge') }}" class="btn btn-primary">
+            <i class="bi bi-plus-lg" aria-hidden="true"></i> Create challenge
+        </a>
+        {% endcall %}
         
-        <!-- Statistics Cards -->
-        <div class="row mb-4">
-            <div class="col-md-3 mb-3">
-                <div class="card text-center">
-                    <div class="card-body">
-                        <i class="bi bi-people-fill text-primary" style="font-size: 2rem;"></i>
-                        <h3 class="mt-2">{{ stats.users }}</h3>
-                        <p class="text-muted mb-0">Users</p>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-3 mb-3">
-                <div class="card text-center">
-                    <div class="card-body">
-                        <i class="bi bi-people text-success" style="font-size: 2rem;"></i>
-                        <h3 class="mt-2">{{ stats.teams }}</h3>
-                        <p class="text-muted mb-0">Teams</p>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-3 mb-3">
-                <div class="card text-center">
-                    <div class="card-body">
-                        <i class="bi bi-puzzle-fill text-warning" style="font-size: 2rem;"></i>
-                        <h3 class="mt-2">{{ stats.challenges }}</h3>
-                        <p class="text-muted mb-0">Challenges</p>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-3 mb-3">
-                <div class="card text-center">
-                    <div class="card-body">
-                        <i class="bi bi-trophy-fill text-info" style="font-size: 2rem;"></i>
-                        <h3 class="mt-2">{{ stats.solves }}</h3>
-                        <p class="text-muted mb-0">Solves</p>
-                    </div>
-                </div>
-            </div>
-        </div>
-        
+        <dl class="admin-metrics">
+            <div><dt>Users</dt><dd>{{ stats.users }}</dd></div>
+            <div><dt>Teams</dt><dd>{{ stats.teams }}</dd></div>
+            <div><dt>Challenges</dt><dd>{{ stats.challenges }}</dd></div>
+            <div><dt>Submissions</dt><dd>{{ stats.submissions }}</dd></div>
+            <div><dt>Solves</dt><dd>{{ stats.solves }}</dd></div>
+        </dl>
+
         <!-- Recent Solves -->
         <div class="card">
             <div class="card-header">
@@ -75,9 +40,9 @@
                             {% for solve in recent_solves %}
                             <tr>
                                 <td>{{ solve.solved_at|format_datetime('%Y-%m-%d %H:%M') }}</td>
-                                <td>{{ solve.user.username }}</td>
+                                <td>{{ solve.user.username if solve.user else 'Unknown' }}</td>
                                 <td>{{ solve.team.name if solve.team else '-' }}</td>
-                                <td>{{ solve.challenge.name }}</td>
+                                <td>{{ solve.challenge.name if solve.challenge else 'Unknown' }}</td>
                                 <td><span class="badge bg-primary">{{ solve.points_earned }}</span></td>
                             </tr>
                             {% endfor %}
@@ -89,6 +54,5 @@
                 {% endif %}
             </div>
         </div>
-    </div>
-</div>
+
 {% endblock %}

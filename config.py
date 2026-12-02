@@ -61,7 +61,7 @@ class Config:
     CACHE_DEFAULT_TIMEOUT = 300
     
     # Application
-    CTF_NAME = os.getenv('CTF_NAME', 'BlackBox CTF')
+    CTF_NAME = os.getenv('CTF_NAME', 'CYSCOM')
     CTF_DESCRIPTION = os.getenv('CTF_DESCRIPTION', 'Capture The Flag Competition')
     ADMIN_EMAIL = os.getenv('ADMIN_EMAIL', 'admin@blackbox.ctf')
     REGISTRATION_ENABLED = os.getenv('REGISTRATION_ENABLED', 'true').lower() == 'true'
@@ -77,10 +77,16 @@ class Config:
     # Server
     HOST = os.getenv('HOST', '0.0.0.0')
     PORT = int(os.getenv('PORT', 5000))
+    CHALLENGE_HOST = os.getenv('CHALLENGE_HOST', '').strip()
+    CHALLENGE_BIND_ADDRESS = os.getenv('CHALLENGE_BIND_ADDRESS', '0.0.0.0')
     
     # File Upload
     UPLOAD_FOLDER = os.getenv('UPLOAD_FOLDER', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'uploads'))
-    MAX_CONTENT_LENGTH = int(os.getenv('MAX_UPLOAD_SIZE', 50 * 1024 * 1024))  # 50MB default
+    BACKUP_DIR = os.getenv('BACKUP_DIR')
+    AVATAR_UPLOAD_FOLDER = os.getenv('AVATAR_UPLOAD_FOLDER', os.path.join(UPLOAD_FOLDER, 'avatars'))
+    AVATAR_MAX_BYTES = 2 * 1024 * 1024
+    LOGO_UPLOAD_FOLDER = os.getenv('LOGO_UPLOAD_FOLDER', os.path.join(UPLOAD_FOLDER, 'logos'))
+    MAX_CONTENT_LENGTH = int(os.getenv('MAX_UPLOAD_SIZE', 50 * 1024 * 1024))  # Keep in sync with nginx client_max_body_size.
     ALLOWED_EXTENSIONS = {'txt', 'pdf', 'png', 'jpg', 'jpeg', 'gif', 'zip', 
                          'tar', 'gz', 'bz2', '7z', 'rar', 'exe', 'bin', 
                          'pcap', 'pcapng', 'cap', 'py', 'c', 'cpp', 'java',
@@ -98,6 +104,11 @@ class Config:
     # These headers are managed by security_utils.py
     # Additional security settings can be added here
     
+    # Google sign-in
+    GOOGLE_CLIENT_ID = os.getenv('GOOGLE_CLIENT_ID', '')
+    GOOGLE_CLIENT_SECRET = os.getenv('GOOGLE_CLIENT_SECRET', '')
+    GOOGLE_REDIRECT_URI = os.getenv('GOOGLE_REDIRECT_URI', '')
+
     # Email
     MAIL_SERVER = os.getenv('MAIL_SERVER', 'smtp.gmail.com')
     MAIL_PORT = int(os.getenv('MAIL_PORT', 587))
@@ -109,6 +120,13 @@ class DevelopmentConfig(Config):
     DEBUG = True
     TESTING = False
     SESSION_COOKIE_SECURE = False  # Allow HTTP in development
+
+# Placeholder secrets that must never be used outside development/testing.
+INSECURE_SECRETS = {
+    '', 'dev-secret-key-change-in-production', 'change-this-secret-key-in-production',
+    'change-this-to-a-long-random-string-in-production', 'change-this-in-env',
+    'change-this-to-a-long-random-secret', 'change-me-in-env',
+}
 
 class ProductionConfig(Config):
     """Production configuration"""
@@ -122,6 +140,8 @@ class TestingConfig(Config):
     """Testing configuration"""
     TESTING = True
     SQLALCHEMY_DATABASE_URI = 'sqlite:///:memory:'
+    SQLALCHEMY_ENGINE_OPTIONS = {}
+    CACHE_TYPE = 'SimpleCache'
 
 # Configuration dictionary
 config = {

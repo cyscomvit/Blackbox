@@ -19,6 +19,34 @@ class Settings(db.Model):
     CACHE_PREFIX = 'settings:'
     CACHE_TIMEOUT = 300 
     CACHE_ALL_KEY = 'settings:all'
+
+    SITE_PALETTES = {
+        'default': 'Default',
+        'graphite': 'Graphite',
+        'forest': 'Forest',
+        'copper': 'Copper',
+        'paper': 'Paper',
+        'navy': 'Navy/Blue',
+        'neon': 'Neon',
+    }
+    SITE_FONTS = {
+        'default': 'Default (Segoe UI)',
+        'georgia': 'Georgia',
+        'verdana': 'Verdana',
+        'courier': 'Courier New',
+    }
+
+    @classmethod
+    def site_palette(cls):
+        palette = cls.get('site_theme', 'default')
+        if palette == 'light':  # Legacy alias recognized by the fork's theme script.
+            return 'paper'
+        return palette if isinstance(palette, str) and palette in cls.SITE_PALETTES else 'default'
+
+    @classmethod
+    def site_font(cls):
+        font = cls.get('site_font', 'default')
+        return font if isinstance(font, str) and font in cls.SITE_FONTS else 'default'
     
     @staticmethod
     def _get_cache():
@@ -108,6 +136,22 @@ class Settings(db.Model):
     @staticmethod
     def set(key, value, value_type='string', description=None):
         """Set setting value by key and invalidate distributed cache"""
+        setting = Settings._stage(key, value, value_type, description)
+        db.session.commit()
+        Settings.clear_cache(key)
+        return setting
+
+    @staticmethod
+    def set_many(updates):
+        """Save related settings together and invalidate their cache entries."""
+        for key, (value, value_type, description) in updates.items():
+            Settings._stage(key, value, value_type, description)
+        db.session.commit()
+        for key in updates:
+            Settings.clear_cache(key)
+
+    @staticmethod
+    def _stage(key, value, value_type, description):
         setting = Settings.query.filter_by(key=key).first()
         
         if not setting:
@@ -125,11 +169,6 @@ class Settings(db.Model):
         setting.value_type = value_type
         if description:
             setting.description = description
-        
-        db.session.commit()
-        
-        # Invalidate cache across ALL workers (distributed via Redis)
-        Settings.clear_cache(key)
         
         return setting
     
@@ -291,13 +330,38 @@ class DockerSettings(db.Model):
             return []
         return [r.strip() for r in self.allowed_repositories.split('\n') if r.strip()]
     
+    @staticmethod
+    def image_matches(image_name, entry):
+        """Match an image reference against one allowlist entry.
+
+        - ``registry/ns/`` (trailing slash): any repository under that namespace.
+        - an entry containing ``*``, ``?`` or ``[``: shell-style glob, e.g. ``ctf-*``.
+        - otherwise an exact repository (``trusted/image`` allows
+          ``trusted/image:tag`` and ``trusted/image@sha256:...`` but not
+          ``trusted/image-malicious``), or an exact ``repo:tag``.
+        """
+        import fnmatch
+        image_name = (image_name or '').strip()
+        entry = (entry or '').strip()
+        if not image_name or not entry:
+            return False
+        repo = image_name.split('@', 1)[0]
+        last = repo.rsplit('/', 1)[-1]
+        if ':' in last:
+            repo = repo[:len(repo) - len(last)] + last.split(':', 1)[0]
+        if entry.endswith('/'):
+            return repo.startswith(entry)
+        if any(ch in entry for ch in '*?['):
+            return fnmatch.fnmatchcase(image_name, entry) or fnmatch.fnmatchcase(repo, entry)
+        return repo == entry or image_name == entry
+
     def is_image_allowed(self, image_name):
         """Check if an image is in the allowed repositories"""
         allowed = self.get_allowed_repositories_list()
         if not allowed:
             return True  # No whitelist = allow all
-        
-        return any(image_name.startswith(repo) for repo in allowed)
+
+        return any(self.image_matches(image_name, repo) for repo in allowed)
     
     def to_dict(self):
         """Convert to dictionary (excluding sensitive data)"""
