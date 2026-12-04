@@ -98,7 +98,8 @@ class Config:
     SESSION_COOKIE_SECURE = False  # Set to True in production with HTTPS
     SESSION_COOKIE_HTTPONLY = True  # Prevent JavaScript access to session cookie
     SESSION_COOKIE_SAMESITE = 'Lax'  # CSRF protection
-    SESSION_COOKIE_NAME = 'blackbox_session'
+    SESSION_COOKIE_NAME = os.getenv('SESSION_COOKIE_NAME', 'blackbox_session')
+    CHALLENGE_NETWORK = os.getenv('CHALLENGE_NETWORK', 'ctf_challenges')
     
     # Security
     # These headers are managed by security_utils.py
